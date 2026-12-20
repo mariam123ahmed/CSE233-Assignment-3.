@@ -1,0 +1,33 @@
+minishell> echo Hello from minishell
+Hello from minishell
+minishell> ls
+builtins.c	      executor.h  minishell.exe  tests
+builtins.h	      executor.o  README.md	 theory_answers.pdf
+builtins.o	      lex.yy.c	  screenshots	 variables.c
+code_explanation.txt  lex.yy.o	  shell.l	 variables.h
+command.c	      logs	  shell.tab.c	 variables.o
+command.h	      main.c	  shell.tab.h
+command.o	      main.o	  shell.tab.o
+executor.c	      Makefile	  shell.y
+minishell> ls -l tests
+total 45
+drwxr-xr-x 1 COMPUMARTS None     0 Dec 20 04:17 demo
+-rwxr-xr-x 1 COMPUMARTS None  1097 Dec 20 04:17 demo_session.sh
+-rw-r--r-- 1 COMPUMARTS None  1415 Dec 20 04:17 leak_check.c
+-rw-r--r-- 1 COMPUMARTS None   684 Dec 20 04:17 leak_check.h
+-rwxr-xr-x 1 COMPUMARTS None   144 Dec 20 04:17 print_args.sh
+-rwxr-xr-x 1 COMPUMARTS None 14389 Dec 20 04:17 run_tests.sh
+-rw-r--r-- 1 COMPUMARTS None 11338 Dec 20 04:17 test_results.log
+minishell> 
+minishell>    
+minishell> ./tests/print_args.sh 1 2 3
+argument: 1
+argument: 2
+argument: 3
+minishell> /bin/echo absolute path
+absolute path
+minishell> this_command_does_not_exist
+minishell: this_command_does_not_exist: command not found
+minishell> echo exit status: $?
+exit status: 127
+minishell> exit

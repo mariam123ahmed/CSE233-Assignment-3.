@@ -1,0 +1,12 @@
+echo first line > /tmp/notes.txt
+cat /tmp/notes.txt
+echo replaced > /tmp/notes.txt
+cat /tmp/notes.txt
+echo second line >> /tmp/notes.txt
+echo third line >> /tmp/notes.txt
+cat /tmp/notes.txt
+sort -r < /tmp/notes.txt
+wc -l < /tmp/notes.txt > /tmp/count.txt
+cat /tmp/count.txt
+pwd > /tmp/where.txt
+cat /tmp/where.txt

@@ -1,0 +1,22 @@
+minishell> ls | wc -l
+29
+minishell> echo hello pipeline | tr a-z A-Z
+HELLO PIPELINE
+minishell> cat /tmp/notes.txt | sort
+replaced
+second line
+third line
+minishell> sort < /tmp/notes.txt | head -n 1
+replaced
+minishell> ls -l | grep Makefile > /tmp/grep_result.txt
+minishell> cat /tmp/grep_result.txt
+-rw-r--r-- 1 COMPUMARTS None   1218 Dec 20 04:17 Makefile
+minishell> seq 1 200000 | wc -l
+200000
+minishell> yes | head -n 3
+y
+y
+y
+minishell> pwd | cat
+/home/COMPUMARTS/CSE233-Assignment-3
+minishell> exit

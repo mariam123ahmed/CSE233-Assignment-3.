@@ -1,0 +1,9 @@
+echo Hello from minishell
+ls
+ls -l tests
+
+   
+./tests/print_args.sh 1 2 3
+/bin/echo absolute path
+this_command_does_not_exist
+echo exit status: $?

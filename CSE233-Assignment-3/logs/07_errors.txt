@@ -1,0 +1,24 @@
+minishell> ls >
+minishell: syntax error, unexpected newline, expecting word
+minishell> cat <
+minishell: syntax error, unexpected newline, expecting word
+minishell> echo hi >>
+minishell: syntax error, unexpected newline, expecting word
+minishell> | ls
+minishell: syntax error, unexpected |, expecting word or newline
+minishell> ls |
+minishell: syntax error, unexpected newline, expecting word
+minishell> ls | | wc
+minishell: syntax error, unexpected |, expecting word
+minishell> echo a | cat | cat
+minishell: syntax error, unexpected |, expecting & or newline
+minishell> cat < /tmp/missing_file.txt
+minishell: /tmp/missing_file.txt: No such file or directory
+minishell> echo text > /no/such/folder/file.txt
+minishell: /no/such/folder/file.txt: No such file or directory
+minishell> nosuchcommand | wc -l
+minishell: nosuchcommand: command not found
+0
+minishell> echo the shell is still running
+the shell is still running
+minishell> exit

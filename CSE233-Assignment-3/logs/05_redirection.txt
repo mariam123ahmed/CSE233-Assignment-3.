@@ -1,0 +1,23 @@
+minishell> echo first line > /tmp/notes.txt
+minishell> cat /tmp/notes.txt
+first line
+minishell> echo replaced > /tmp/notes.txt
+minishell> cat /tmp/notes.txt
+replaced
+minishell> echo second line >> /tmp/notes.txt
+minishell> echo third line >> /tmp/notes.txt
+minishell> cat /tmp/notes.txt
+replaced
+second line
+third line
+minishell> sort -r < /tmp/notes.txt
+third line
+second line
+replaced
+minishell> wc -l < /tmp/notes.txt > /tmp/count.txt
+minishell> cat /tmp/count.txt
+3
+minishell> pwd > /tmp/where.txt
+minishell> cat /tmp/where.txt
+/home/COMPUMARTS/CSE233-Assignment-3
+minishell> exit

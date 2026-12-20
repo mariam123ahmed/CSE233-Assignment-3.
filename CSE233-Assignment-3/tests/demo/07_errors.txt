@@ -1,0 +1,11 @@
+ls >
+cat <
+echo hi >>
+| ls
+ls |
+ls | | wc
+echo a | cat | cat
+cat < /tmp/missing_file.txt
+echo text > /no/such/folder/file.txt
+nosuchcommand | wc -l
+echo the shell is still running

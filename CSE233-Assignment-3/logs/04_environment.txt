@@ -1,0 +1,20 @@
+minishell> echo $HOME
+/home/COMPUMARTS
+minishell> echo terminal type: $TERM
+terminal type: xterm-256color
+minishell> echo [$UNDEFINED_VARIABLE]
+[]
+minishell> COURSE=CSE233
+minishell> echo course is $COURSE
+course is CSE233
+minishell> printenv COURSE
+CSE233
+minishell> FILE_DIR=$HOME/files
+minishell> echo $FILE_DIR
+/home/COMPUMARTS/files
+minishell> echo a= x=y --color=auto
+a= x=y --color=auto
+minishell> EMPTY=
+minishell> echo [$EMPTY]
+[]
+minishell> exit

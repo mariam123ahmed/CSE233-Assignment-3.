@@ -1,0 +1,9 @@
+pwd
+cd /tmp
+pwd
+cd
+pwd
+cd /folder/that/does/not/exist
+cd one two
+cd $HOME/CSE233-Assignment-3
+echo $PWD

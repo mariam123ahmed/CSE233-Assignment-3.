@@ -1,0 +1,16 @@
+minishell> pwd
+/home/COMPUMARTS/CSE233-Assignment-3
+minishell> cd /tmp
+minishell> pwd
+/tmp
+minishell> cd
+minishell> pwd
+/home/COMPUMARTS
+minishell> cd /folder/that/does/not/exist
+minishell: cd: /folder/that/does/not/exist: No such file or directory
+minishell> cd one two
+minishell: cd: too many arguments
+minishell> cd $HOME/CSE233-Assignment-3
+minishell> echo $PWD
+/home/COMPUMARTS/CSE233-Assignment-3
+minishell> exit

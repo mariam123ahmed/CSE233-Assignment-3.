@@ -1,0 +1,4 @@
+minishell> # comment lines are ignored
+minishell> echo press Ctrl-D next
+press Ctrl-D next
+minishell> exit

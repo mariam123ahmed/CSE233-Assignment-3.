@@ -1,0 +1,3 @@
+# comment lines are ignored
+echo press Ctrl-D next
+<CTRL-D>

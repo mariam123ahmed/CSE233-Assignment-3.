@@ -1,0 +1,2 @@
+echo exit with a status code
+exit 5

@@ -1,0 +1,13 @@
+$ make clean && make
+rm -f minishell minishell.exe main.o executor.o builtins.o variables.o command.o shell.tab.o lex.yy.o shell.tab.c shell.tab.h lex.yy.c
+rm -rf tests/output
+gcc -Wall -Wextra -g -c main.c
+gcc -Wall -Wextra -g -c executor.c
+gcc -Wall -Wextra -g -c builtins.c
+gcc -Wall -Wextra -g -c variables.c
+gcc -Wall -Wextra -g -c command.c
+bison -d shell.y
+gcc -Wall -Wextra -g -c shell.tab.c
+flex shell.l
+gcc -Wall -Wextra -g -c lex.yy.c
+gcc -Wall -Wextra -g main.o executor.o builtins.o variables.o command.o shell.tab.o lex.yy.o -o minishell

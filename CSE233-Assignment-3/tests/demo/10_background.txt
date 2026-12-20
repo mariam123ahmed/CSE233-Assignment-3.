@@ -1,0 +1,5 @@
+sleep 2 &
+echo the prompt came back at once
+/bin/sleep 3
+<WAIT 3>
+echo after the background job

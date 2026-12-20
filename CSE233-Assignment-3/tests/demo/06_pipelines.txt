@@ -1,0 +1,10 @@
+ls | wc -l
+echo hello pipeline | tr a-z A-Z
+cat /tmp/notes.txt | sort
+sort < /tmp/notes.txt | head -n 1
+ls -l | grep Makefile > /tmp/grep_result.txt
+cat /tmp/grep_result.txt
+seq 1 200000 | wc -l
+<WAIT 1>
+yes | head -n 3
+pwd | cat

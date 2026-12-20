@@ -1,0 +1,322 @@
+CSE233 - Assignment 3: Mini Shell
+Code Explanation
+
+
+0. Overview
+
+minishell works in three stages for every command line:
+
+  1. Lexical analysis  (shell.l, Flex)  : characters  -> tokens
+  2. Syntax analysis   (shell.y, Bison) : tokens      -> struct command_line
+  3. Execution         (executor.c)     : struct      -> processes
+
+Example: for the line   sort < in.txt | head -n 1
+
+  Tokens:     WORD(sort) LESS WORD(in.txt) PIPE WORD(head) WORD(-n) WORD(1) NEWLINE
+  Structure:  command_line
+                commands[0] = { arguments: "sort",            input_file: "in.txt" }
+                commands[1] = { arguments: "head" "-n" "1" }
+                command_count = 2
+  Execution:  pipe(), fork() twice, dup2() in each child, execvp(),
+              parent closes the pipe and waits for both children.
+
+
+1. command.h / command.c
+
+These files define the internal representation that the parser builds.
+
+- struct simple_command
+  One command with its words and redirections.
+  - arguments: NULL-terminated array of strings, the same format that
+    execvp() expects (argv).
+  - argument_count, capacity: the array grows (doubles) with realloc()
+    when it is full, so there is no fixed limit on arguments.
+  - input_file: file name after <, or NULL.
+  - output_file: file name after > or >>, or NULL.
+  - append_output: 1 for >>, 0 for >.
+
+- struct command_line
+  Everything typed on one line.
+  - commands[2]: one or two simple commands (cmd1 | cmd2).
+  - command_count: 1 or 2 (0 for an assignment line).
+  - background: 1 if the line ended with &.
+  - assign_name / assign_value: used only for NAME=value lines.
+
+- Functions
+  - checked_malloc(), checked_strdup(): like malloc()/strdup(), but they
+    print an error and stop the shell if memory runs out, so the rest
+    of the code never has to check for NULL.
+  - create_simple_command(), add_argument(), set_input_file(),
+    set_output_file(): called from the Bison rules to fill a command.
+  - create_pipeline(), create_assignment(): create the top structure.
+  - free_simple_command(), free_command_line(): free every string and
+    array, so nothing leaks after a line is executed.
+
+
+2. shell.l (Flex scanner)
+
+The scanner reads standard input and returns one token at a time to the
+parser. The token numbers come from shell.tab.h, which Bison generates
+from the %token lines in shell.y (bison -d), so both files always agree.
+
+Rules (in order):
+- [ \t\r]+          spaces and tabs are ignored.
+- #[^\n]*           a comment until the end of the line is ignored.
+- \n                NEWLINE: the end of a command line.
+- ">>"              GREATGREAT (append). It is listed before ">" and
+                    Flex also prefers the longest match, so ">>" is never
+                    read as two ">" tokens.
+- ">"  "<"  "|"     GREAT, LESS, PIPE.
+- "&"               AMPERSAND (background).
+- [^ \t\r\n|<>&]+   WORD: any run of characters that are not spaces or
+                    special characters (it may contain "="). A copy of
+                    the text is placed in yylval.string, which is the
+                    token's semantic value.
+- <<EOF>>           end of input (Ctrl-D). The first time, the scanner
+                    sets reached_eof = 1 and returns NEWLINE, so a last
+                    line without '\n' is still completed. main.c then
+                    sees reached_eof and stops.
+
+The "=" operator (ASSIGN) uses two exclusive start conditions:
+- At the start of every line the scanner switches to FIRST_WORD (the
+  code at the top of the rules section checks at_line_start).
+- <FIRST_WORD>[A-Za-z_][A-Za-z0-9_]*/"=" : a valid name directly
+  followed by "=" (trailing context: the "=" is not consumed). The name
+  is returned as WORD and the scanner switches to AFTER_NAME, where "="
+  is returned as ASSIGN. So COURSE=CSE233 gives WORD ASSIGN WORD.
+- <FIRST_WORD>.|\n : anything else. yyless(0) puts the character back
+  and the scanner continues with the normal rules (INITIAL).
+- Everywhere else "=" is part of a WORD, like in bash, so a=, =, x=y
+  and --color=auto are normal arguments, and 1abc=5 is a command name.
+  This avoids grammar conflicts, because the parser never has to guess
+  whether "=" belongs to an argument.
+
+%option noyywrap: there is only one input file.
+%option nounput noinput: removes unused helper functions (no warnings).
+
+
+3. shell.y (Bison parser)
+
+Declarations:
+- %union: a semantic value can be a string (char *), a simple command
+  or a command line. This is how words and structures travel from the
+  scanner, through the grammar, to the executor.
+- %token: WORD (carries a string), PIPE, LESS, GREAT, GREATGREAT,
+  AMPERSAND, ASSIGN, NEWLINE. Each one has a readable alias, for
+  example "|", which appears in the error messages.
+- %type: which semantic value each non-terminal carries.
+- %destructor: when a syntax error happens, Bison throws away the
+  values it has already built. The destructors free them, so even bad
+  input does not leak memory.
+- %define parse.error verbose: messages such as
+  "syntax error, unexpected |, expecting word".
+
+Grammar rules:
+
+  line : NEWLINE                       empty or whitespace-only line
+       | pipeline NEWLINE              normal command
+       | pipeline AMPERSAND NEWLINE    background command
+       | WORD ASSIGN WORD NEWLINE      NAME=value
+       | WORD ASSIGN NEWLINE           NAME=   (empty value)
+       | error NEWLINE                 syntax error recovery
+
+  pipeline : simple_command
+           | simple_command PIPE simple_command
+
+  simple_command : WORD                          command name
+                 | simple_command WORD           one more argument
+                 | simple_command LESS WORD      < file
+                 | simple_command GREAT WORD     > file
+                 | simple_command GREATGREAT WORD >> file
+
+Important points:
+- Each rule for "line" ends with YYACCEPT. This makes yyparse() return
+  after exactly one line, so main.c can execute it and print a new
+  prompt before the next line is read.
+- The actions only build structures (create_simple_command(),
+  add_argument(), ...). The finished structure is stored in the global
+  variable parsed_line. No command is executed inside the parser.
+- Error recovery: the special token "error" matches the bad part of the
+  line, Bison skips tokens until NEWLINE, yyerrok resets the error
+  state, and parsed_line is set to NULL. yyerror() prints the message.
+  The shell does not stop; it simply prints the next prompt.
+- Only one PIPE is allowed by the grammar, so "a | b | c" is reported
+  as a syntax error.
+- The grammar has no shift/reduce or reduce/reduce conflicts.
+
+
+4. main.c
+
+main() contains the shell loop:
+
+  1. reap_background_processes()  collect finished background children
+  2. print "minishell> " (only if isatty(STDIN_FILENO), i.e. a person is
+     typing; with input from a file or pipe the output stays clean for
+     the automated tests)
+  3. yyparse()                     read and parse one line
+  4. execute_command_line()        if parsed_line is not NULL
+  5. free_command_line()           release the structure
+  6. stop if exit_requested (exit built-in) or reached_eof (Ctrl-D)
+
+Before returning, yylex_destroy() frees the scanner's internal buffer,
+and the last exit status becomes the exit status of minishell.
+
+
+5. executor.h / executor.c
+
+- last_exit_status: status of the last command. Used by $? and by exit.
+
+- expand_arguments(command)
+  Builds the final argv: every word goes through expand_variables().
+  Words that become empty (for example an undefined variable) are
+  removed, like in bash. Returns a new NULL-terminated array that is
+  released by free_argument_list().
+
+- redirect_to_file(name, flags, target_fd)
+  open() the file, dup2() the new descriptor onto 0 (stdin) or
+  1 (stdout), then close() the extra descriptor so it does not leak.
+  Prints "minishell: file: reason" (strerror) if open() fails.
+
+- apply_redirections(command)
+  <   : open(O_RDONLY)                       -> stdin
+  >   : open(O_WRONLY | O_CREAT | O_TRUNC)   -> stdout  (create or empty)
+  >>  : open(O_WRONLY | O_CREAT | O_APPEND)  -> stdout  (create or append)
+  New files get permissions 0644 (rw-r--r--).
+
+- run_child_command(command, arguments)
+  Runs inside the child after fork(). It applies the redirections, runs a
+  built-in if needed (for example "pwd | cat"), otherwise calls
+  execvp(). execvp() searches the PATH when the name contains no '/'.
+  execvp() only returns on failure; then the child prints
+  "command not found" (ENOENT) or the strerror() message and ends with
+  _exit(127) or _exit(126). _exit() is used so the child does not flush
+  stdio buffers or run cleanup code that belongs to the parent.
+
+- wait_for_child(pid)
+  waitpid(pid, &status, 0), repeated if interrupted (EINTR). The status
+  is converted with WIFEXITED/WEXITSTATUS, or 128 + signal number with
+  WIFSIGNALED/WTERMSIG.
+
+- run_builtin_in_shell(command, arguments)
+  cd, pwd and exit must run in the shell process. If they have a
+  redirection (pwd > file), the shell saves its stdin/stdout with dup(),
+  redirects, runs the built-in, then restores them with dup2() and
+  closes the saved copies.
+
+- execute_single_command(line)
+  Built-in -> run_builtin_in_shell().
+  Otherwise: fflush(stdout), fork(); the child calls run_child_command();
+  the parent waits with waitpid(), or with & prints the PID and does not
+  wait.
+
+- execute_pipeline(line)
+  1. pipe(pipe_fds): pipe_fds[0] is the read end, pipe_fds[1] the write
+     end.
+  2. First fork(): the child does dup2(pipe_fds[1], STDOUT_FILENO),
+     closes both pipe ends and runs cmd1.
+  3. Second fork(): the child does dup2(pipe_fds[0], STDIN_FILENO),
+     closes both pipe ends and runs cmd2.
+  4. The parent closes BOTH ends. This is essential: if the parent kept
+     the write end open, cmd2 would never receive end-of-file and the
+     shell would hang.
+  5. The parent waits for both children. The status of the pipeline is
+     the status of cmd2.
+  File redirections are applied after the pipe dup2(), so they win:
+  "cat file | sort > out" writes sort's output to out.
+  Large outputs do not deadlock because both children run at the same
+  time: the reader empties the pipe while the writer fills it.
+
+- execute_command_line(line)
+  Chooses assignment, single command or pipeline.
+
+- reap_background_processes()
+  waitpid(-1, &status, WNOHANG) in a loop collects every background
+  child that has finished (so no zombies stay behind) and prints
+  "[pid] done".
+
+
+6. builtins.h / builtins.c
+
+- builtin_cd(): cd [dir]. Without an argument it uses $HOME. Too many
+  arguments, a missing HOME, or a failed chdir() print an error such as
+  "minishell: cd: /x: No such file or directory" and return 1. After a
+  successful change, $PWD is updated with getcwd() and setenv().
+- builtin_pwd(): prints getcwd().
+- builtin_exit(): exit [N]. Sets exit_requested = 1 and returns the
+  status; main.c then frees everything and leaves the loop, so the shell
+  terminates cleanly. A non-numeric N prints an error (status 2); more
+  than one argument prints an error and does not exit.
+- is_builtin(), run_builtin(): check and dispatch by name.
+
+
+7. variables.h / variables.c
+
+- expand_variables(word): walks through the word and copies it into a
+  growing buffer. "$NAME" (letter or _ followed by letters, digits, _)
+  is replaced by getenv(NAME), or by nothing if it is undefined. "$?" is
+  replaced by last_exit_status. Any other character, including a lone
+  "$", is copied unchanged.
+- assign_variable(name, value): expands
+  variables inside the value (DIR=$HOME/x), and calls setenv(). Because
+  the variable is in the real environment, every later child process
+  inherits it (printenv shows it).
+
+The environment itself is inherited automatically: the shell receives
+it from its parent when it starts, fork() copies it to each child, and
+execvp() passes it on to the new program.
+
+
+8. Makefile
+
+- CC = gcc, CFLAGS = -Wall -Wextra -g
+- bison -d shell.y  -> shell.tab.c and shell.tab.h
+- flex shell.l      -> lex.yy.c (needs shell.tab.h)
+- Every .c file is compiled into a .o file; all object files are linked
+  into one executable: minishell.
+- make / make all : build
+- make run        : build and start ./minishell
+- make test       : build and run tests/run_tests.sh
+- make clean      : remove the executable, object files, generated
+                    parser/scanner files and test output
+- .PHONY declares all, run, test and clean as phony targets.
+
+
+9. tests/
+
+- run_tests.sh: 63 tests. Each test pipes command lines into minishell,
+  captures stdout and stderr, and compares them with the expected text.
+  Results are written to tests/test_results.log.
+  - File descriptor leak test: the same shell session saves the list of
+    open descriptors (ls /proc/self/fd, which inherits the shell's
+    descriptors) before and after 400 commands; the lists must match.
+  - Memory leak test: a second copy of minishell is compiled with
+    -include tests/leak_check.h, which renames malloc/realloc/free to the
+    counting functions in tests/leak_check.c. After 2200 commands
+    (pipelines, redirections, variables, syntax errors, background
+    jobs) the number of blocks still allocated must be 0. This copy is
+    only for testing; the normal minishell does not include it.
+  - If valgrind is installed, it is also run on the same commands.
+- demo_session.sh: replays a command list from tests/demo/ into
+  minishell on a pseudo-terminal (with the "script" command), so the
+  prompt and typed commands appear exactly as in an interactive
+  session. Used for the logs/ transcripts and the screenshots.
+- print_args.sh: prints each of its arguments, used to show that
+  arguments reach the program (./tests/print_args.sh 1 2 3).
+
+
+10. System calls and library functions used
+
+  fork()      create a child process
+  execvp()    replace the child with a program, searching the PATH
+  waitpid()   wait for a specific child / collect background children
+  pipe()      create a one-way channel between two processes
+  dup2()      make fd 0 or 1 refer to a file or pipe end
+  dup()       save the shell's stdin/stdout before a built-in redirection
+  open()      open files for <, > and >>
+  close()     close every descriptor that is no longer needed
+  chdir()     change directory (cd)
+  getcwd()    current directory (pwd)
+  getenv()    read an environment variable
+  setenv()    create/change an environment variable
+  isatty()    decide whether to show the prompt
+  _exit()     end a child process after an error

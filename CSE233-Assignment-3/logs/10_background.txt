@@ -1,0 +1,9 @@
+minishell> sleep 2 &
+[1482]
+minishell> echo the prompt came back at once
+the prompt came back at once
+minishell> /bin/sleep 3
+[1482] done
+minishell> echo after the background job
+after the background job
+minishell> exit

@@ -1,0 +1,502 @@
+minishell automated test results
+Date:   Sun Dec 20 04:21:11 EET 2026
+System: MSYS_NT-10.0-26300 3.6.12-50c44b7c.x86_64 x86_64
+Compiler: gcc (GCC) 16.2.0
+
+==== [PASS] empty and whitespace-only lines are ignored
+---- input:
+
+
+
+echo after empty lines
+---- output:
+after empty lines
+
+==== [PASS] end of input (Ctrl-D) without newline exits cleanly
+---- input:
+echo last line
+---- output:
+last line
+
+==== [PASS] exit stops the shell immediately
+---- input:
+echo before
+exit
+echo after
+---- output:
+before
+
+==== [PASS] exit with a status code
+---- input:
+exit 7
+---- output:
+exit status: 7
+
+==== [PASS] comments are ignored
+---- input:
+# this whole line is a comment
+echo visible # this part is a comment
+---- output:
+visible
+
+==== [PASS] command without arguments
+---- input:
+pwd
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] command with several arguments
+---- input:
+echo one two three four
+---- output:
+one two three four
+
+==== [PASS] ls with an option and a directory
+---- input:
+ls -a dir1
+---- output:
+.
+..
+file1
+file2
+
+==== [PASS] program given with a path and arguments (./prog 1 2 3)
+---- input:
+./print_args.sh 1 2 3
+---- output:
+argument: 1
+argument: 2
+argument: 3
+
+==== [PASS] absolute path to a program
+---- input:
+/bin/echo absolute path works
+---- output:
+absolute path works
+
+==== [PASS] many arguments (argument list grows)
+---- input:
+echo a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20
+---- output:
+a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20
+
+==== [PASS] arguments containing = are passed unchanged
+---- input:
+echo key=value --color=auto
+echo a=
+echo a = b
+echo =
+---- output:
+key=value --color=auto
+a=
+a = b
+=
+
+==== [PASS] command not found prints an error and the shell continues
+---- input:
+this_command_does_not_exist arg1
+echo exit status was $?
+echo shell still running
+---- output:
+minishell: this_command_does_not_exist: command not found
+exit status was 127
+shell still running
+
+==== [PASS] missing program given with a path
+---- input:
+./no_such_program
+echo $?
+---- output:
+minishell: ./no_such_program: No such file or directory
+127
+
+==== [PASS] PATH is used to find programs (empty PATH -> not found)
+---- input:
+PATH=/this/path/does/not/exist
+ls
+/bin/ls dir1
+---- output:
+minishell: ls: command not found
+file1
+file2
+
+==== [PASS] exit status of a failing command
+---- input:
+false
+echo $?
+true
+echo $?
+---- output:
+1
+0
+
+==== [PASS] cd to a directory and pwd
+---- input:
+cd dir1
+pwd
+cd ..
+pwd
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output/dir1
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] cd without an argument goes to HOME
+---- input:
+cd /
+pwd
+cd
+pwd
+---- output:
+/
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] cd to an invalid directory
+---- input:
+cd /this_directory_does_not_exist
+echo $?
+pwd
+---- output:
+minishell: cd: /this_directory_does_not_exist: No such file or directory
+1
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] cd to a file that is not a directory
+---- input:
+cd unsorted.txt
+---- output:
+minishell: cd: unsorted.txt: Not a directory
+
+==== [PASS] cd with too many arguments
+---- input:
+cd dir1 dir2
+---- output:
+minishell: cd: too many arguments
+
+==== [PASS] cd updates the PWD variable
+---- input:
+cd dir1
+echo $PWD
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output/dir1
+
+==== [PASS] exit with a non-numeric argument
+---- input:
+exit abc
+---- output:
+minishell: exit: abc: numeric argument required
+
+==== [PASS] environment is inherited (shell and child)
+---- input:
+echo $MY_TEST_VARIABLE / printenv MY_TEST_VARIABLE
+---- output:
+inherited
+inherited
+
+==== [PASS] HOME is expanded
+---- input:
+echo $HOME
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] undefined variable expands to an empty string
+---- input:
+echo [$THIS_VARIABLE_IS_NOT_DEFINED]
+echo before $THIS_VARIABLE_IS_NOT_DEFINED after
+---- output:
+[]
+before after
+
+==== [PASS] variable inside a word
+---- input:
+echo home=$HOME/dir1
+---- output:
+home=/home/COMPUMARTS/CSE233-Assignment-3/tests/output/dir1
+
+==== [PASS] NAME=value assignment is visible to the shell and to children
+---- input:
+GREETING=hello
+echo $GREETING world
+printenv GREETING
+---- output:
+hello world
+hello
+
+==== [PASS] assignment value can use another variable
+---- input:
+FOLDER=$HOME/dir1
+ls $FOLDER
+---- output:
+file1
+file2
+
+==== [PASS] assignment with an empty value and a value containing =
+---- input:
+EMPTY=
+echo [$EMPTY]
+PAIR=b=c
+echo $PAIR
+---- output:
+[]
+b=c
+
+==== [PASS] invalid name is not an assignment (treated as a command)
+---- input:
+1abc=5
+---- output:
+minishell: 1abc=5: command not found
+
+==== [PASS] output redirection > creates a file
+---- input:
+echo first line > out.txt
+cat out.txt
+---- output:
+first line
+
+==== [PASS] output redirection > truncates an existing file
+---- input:
+echo old text > trunc.txt
+echo new > trunc.txt
+cat trunc.txt
+---- output:
+new
+
+==== [PASS] append redirection >> adds to the end
+---- input:
+echo line one > append.txt
+echo line two >> append.txt
+echo line three >> append.txt
+cat append.txt
+---- output:
+line one
+line two
+line three
+
+==== [PASS] append redirection >> creates a missing file
+---- input:
+echo created >> created_by_append.txt
+cat created_by_append.txt
+---- output:
+created
+
+==== [PASS] input redirection <
+---- input:
+sort < unsorted.txt
+---- output:
+apple
+banana
+cherry
+
+==== [PASS] input and output redirection together
+---- input:
+sort < unsorted.txt > sorted.txt
+cat sorted.txt
+---- output:
+apple
+banana
+cherry
+
+==== [PASS] redirection of a built-in (pwd > file)
+---- input:
+pwd > pwd.txt
+cat pwd.txt
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] redirection target from a variable
+---- input:
+echo via variable > $HOME/var_target.txt
+cat var_target.txt
+---- output:
+via variable
+
+==== [PASS] missing input file
+---- input:
+cat < missing_file.txt
+echo $?
+echo still running
+---- output:
+minishell: missing_file.txt: No such file or directory
+1
+still running
+
+==== [PASS] output file in a missing directory
+---- input:
+echo text > /no_such_directory/file.txt
+---- output:
+minishell: /no_such_directory/file.txt: No such file or directory
+
+==== [PASS] missing file name after >
+---- input:
+ls >
+echo recovered
+---- output:
+minishell: syntax error, unexpected newline, expecting word
+recovered
+
+==== [PASS] missing file name after <
+---- input:
+cat <
+echo recovered
+---- output:
+minishell: syntax error, unexpected newline, expecting word
+recovered
+
+==== [PASS] missing file name after >>
+---- input:
+echo hi >>
+echo recovered
+---- output:
+minishell: syntax error, unexpected newline, expecting word
+recovered
+
+==== [PASS] simple pipeline
+---- input:
+echo hello pipe | tr a-z A-Z
+---- output:
+HELLO PIPE
+
+==== [PASS] pipeline with arguments on both sides
+---- input:
+ls -a dir1 | grep file
+---- output:
+file1
+file2
+
+==== [PASS] built-in in a pipeline (pwd | cat)
+---- input:
+pwd | cat
+---- output:
+/home/COMPUMARTS/CSE233-Assignment-3/tests/output
+
+==== [PASS] pipeline with input redirection
+---- input:
+sort < unsorted.txt | head -n 1
+---- output:
+apple
+
+==== [PASS] pipeline with output redirection
+---- input:
+cat unsorted.txt | sort > piped.txt
+cat piped.txt
+---- output:
+apple
+banana
+cherry
+
+==== [PASS] pipeline with both redirections
+---- input:
+sort < unsorted.txt | wc -l > count.txt
+sort < unsorted.txt | wc -l >> count.txt
+cat count.txt
+---- output:
+3
+3
+
+==== [PASS] pipeline where the first command fails
+---- input:
+this_command_does_not_exist | wc -l
+---- output:
+minishell: this_command_does_not_exist: command not found
+0
+
+==== [PASS] large output through a pipe (no deadlock)
+---- input:
+seq 1 200000 | wc -l
+cat big_file.txt | tail -n 1
+---- output:
+200000
+100000
+
+==== [PASS] reader exits early (yes | head)
+---- input:
+yes | head -n 3
+echo done
+---- output:
+y
+y
+y
+done
+
+==== [PASS] more than one pipe is rejected
+---- input:
+echo a | cat | cat
+echo recovered
+---- output:
+minishell: syntax error, unexpected |, expecting & or newline
+recovered
+
+==== [PASS] pipe at the start of a line
+---- input:
+| ls
+echo recovered
+---- output:
+minishell: syntax error, unexpected |, expecting word or newline
+recovered
+
+==== [PASS] pipe at the end of a line
+---- input:
+ls |
+echo recovered
+---- output:
+minishell: syntax error, unexpected newline, expecting word
+recovered
+
+==== [PASS] two pipes in a row
+---- input:
+ls | | wc
+echo recovered
+---- output:
+minishell: syntax error, unexpected |, expecting word
+recovered
+
+==== [PASS] redirection followed by an operator
+---- input:
+ls > | wc
+echo recovered
+---- output:
+minishell: syntax error, unexpected |, expecting word
+recovered
+
+==== [PASS] lone ampersand
+---- input:
+&
+echo recovered
+---- output:
+minishell: syntax error, unexpected &, expecting word or newline
+recovered
+
+==== [PASS] several errors in a row
+---- input:
+|
+>
+<<
+echo recovered
+---- output:
+minishell: syntax error, unexpected |, expecting word or newline
+minishell: syntax error, unexpected >, expecting word or newline
+minishell: syntax error, unexpected <, expecting word or newline
+recovered
+
+==== [PASS] background command and later notice
+---- input:
+sleep 0.2 & / sleep 1 / echo next
+---- output:
+[PID]
+[PID] done
+next
+
+==== [PASS] no file descriptor leak after 400 commands
+---- input:
+(see tests/output/repeated_commands.txt)
+---- output:
+same open file descriptors: 0 1 2 3 
+
+==== [PASS] no memory leak after 2200 commands (malloc/free counter)
+---- input:
+(see tests/output/leak_commands.txt)
+---- output:
+leak_check: 0 blocks still allocated
+
+==== [SKIP] valgrind is not installed on this system
+==== SUMMARY
+Passed: 63   Failed: 0

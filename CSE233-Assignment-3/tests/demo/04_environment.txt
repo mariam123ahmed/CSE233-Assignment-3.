@@ -1,0 +1,11 @@
+echo $HOME
+echo terminal type: $TERM
+echo [$UNDEFINED_VARIABLE]
+COURSE=CSE233
+echo course is $COURSE
+printenv COURSE
+FILE_DIR=$HOME/files
+echo $FILE_DIR
+echo a= x=y --color=auto
+EMPTY=
+echo [$EMPTY]

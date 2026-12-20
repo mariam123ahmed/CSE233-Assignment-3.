@@ -1,0 +1,78 @@
+$ make test
+bash tests/run_tests.sh
+== 1. Shell loop, empty lines and exit
+[PASS] empty and whitespace-only lines are ignored
+[PASS] end of input (Ctrl-D) without newline exits cleanly
+[PASS] exit stops the shell immediately
+[PASS] exit with a status code
+[PASS] comments are ignored
+== 2. External commands, arguments and PATH
+[PASS] command without arguments
+[PASS] command with several arguments
+[PASS] ls with an option and a directory
+[PASS] program given with a path and arguments (./prog 1 2 3)
+[PASS] absolute path to a program
+[PASS] many arguments (argument list grows)
+[PASS] arguments containing = are passed unchanged
+[PASS] command not found prints an error and the shell continues
+[PASS] missing program given with a path
+[PASS] PATH is used to find programs (empty PATH -> not found)
+[PASS] exit status of a failing command
+== 3. Built-in commands
+[PASS] cd to a directory and pwd
+[PASS] cd without an argument goes to HOME
+[PASS] cd to an invalid directory
+[PASS] cd to a file that is not a directory
+[PASS] cd with too many arguments
+[PASS] cd updates the PWD variable
+[PASS] exit with a non-numeric argument
+== 4. Environment variables
+[PASS] environment is inherited (shell and child)
+[PASS] HOME is expanded
+[PASS] undefined variable expands to an empty string
+[PASS] variable inside a word
+[PASS] NAME=value assignment is visible to the shell and to children
+[PASS] assignment value can use another variable
+[PASS] assignment with an empty value and a value containing =
+[PASS] invalid name is not an assignment (treated as a command)
+== 5. Redirection
+[PASS] output redirection > creates a file
+[PASS] output redirection > truncates an existing file
+[PASS] append redirection >> adds to the end
+[PASS] append redirection >> creates a missing file
+[PASS] input redirection <
+[PASS] input and output redirection together
+[PASS] redirection of a built-in (pwd > file)
+[PASS] redirection target from a variable
+[PASS] missing input file
+[PASS] output file in a missing directory
+[PASS] missing file name after >
+[PASS] missing file name after <
+[PASS] missing file name after >>
+== 6. Pipelines
+[PASS] simple pipeline
+[PASS] pipeline with arguments on both sides
+[PASS] built-in in a pipeline (pwd | cat)
+[PASS] pipeline with input redirection
+[PASS] pipeline with output redirection
+[PASS] pipeline with both redirections
+[PASS] pipeline where the first command fails
+[PASS] large output through a pipe (no deadlock)
+[PASS] reader exits early (yes | head)
+[PASS] more than one pipe is rejected
+== 7. Syntax errors and recovery
+[PASS] pipe at the start of a line
+[PASS] pipe at the end of a line
+[PASS] two pipes in a row
+[PASS] redirection followed by an operator
+[PASS] lone ampersand
+[PASS] several errors in a row
+== 8. Background (optional feature)
+[PASS] background command and later notice
+== 9. Resource usage
+[PASS] no file descriptor leak after 400 commands
+[PASS] no memory leak after 2200 commands (malloc/free counter)
+[SKIP] valgrind is not installed
+
+Passed: 63   Failed: 0
+Full log: tests/test_results.log
